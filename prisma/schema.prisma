@@ -1,0 +1,57 @@
+// Prisma schema — BookBox
+// generator outputs to generated/prisma (Prisma v6)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  username           String    @unique @db.VarChar(50)
+  email              String    @unique @db.VarChar(150)
+  passwordHash       String    @map("password_hash") @db.VarChar(255)
+  avatarUrl          String?   @map("avatar_url") @db.VarChar(500)
+  resetToken         String?   @map("reset_token") @db.VarChar(255)
+  resetTokenExpires  DateTime? @map("reset_token_expires")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  reviews Review[]
+
+  @@map("users")
+}
+
+model Book {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String   @db.VarChar(255)
+  author    String   @db.VarChar(150)
+  category  String   @db.VarChar(100)
+  summary   String?  @db.Text
+  coverUrl  String?  @map("cover_url") @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  reviews Review[]
+
+  @@map("books")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  rating    Int      // 1-5, validated in app layer
+  comment   String   @db.Text
+  userId    String   @map("user_id") @db.Uuid
+  bookId    String   @map("book_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+  @@map("reviews")
+}
